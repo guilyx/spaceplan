@@ -1,0 +1,30 @@
+{
+  "name": "spaceplan",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Self-hosted, open-source room planner: plan in 3D, check clearances, see it photo-real or inside your own Gaussian-splat scan, edit with AI prompts, and get a shopping list.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sparkjsdev/spark": "^2.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "three-gpu-pathtracer": "^0.0.27",
+    "three-mesh-bvh": "^0.10.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1"
+  }
+}
