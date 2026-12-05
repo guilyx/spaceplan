@@ -14,6 +14,8 @@ Self-hosted and open source. Everything runs in the browser: rooms are saved in 
 - **Checks** run on every change: items through walls, overlaps, door swings, closet door squares, drawer pull-outs, walkway width (widest path on a 5 cm grid, 75 cm target, 60 cm minimum), TV viewing distance, monitor height.
 - **AI**: type “make it cosier” or “add a second chair and keep the walkway 80 cm”. Claude edits the room through one tool, sees the checks after each change and fixes what it broke. Every change can be undone.
 - **Shop**: products linked to items, grouped by retailer, with a total. IKEA UAE prices were read on ikea.com/ae; Amazon.ae prices are as listed on Amazon (it blocks automated page reads), so the app marks them and says to confirm. Export as CSV.
+- **Swap products in place**: select an item that has alternatives (gaming chairs, lounge seats, TV benches) and swipe through them under the view or press ← →. The model takes the product's real size, style and colours, keeps its back to the wall, and the photo-real view re-renders with it. Out-of-stock items are marked.
+- **Exact 3D models**: give any item a `.glb`/`.gltf` (a URL, or upload one; uploads stay in the browser's IndexedDB) and it replaces the drawn model, scaled into the item's size. Products can also carry a `model` URL.
 - Items can sit on other items (screens on a desk), be built-ins (closet, cabinets), or be things you already own (left out of the total).
 - Undo/redo, layers, lock/hide, import/export `.json`, several rooms saved per browser, works on a phone.
 

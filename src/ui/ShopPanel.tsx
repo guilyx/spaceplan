@@ -46,6 +46,7 @@ export function ShopPanel() {
                   <span className={`badge ${l.p.check}`} title={l.p.check === 'page' ? 'Price read on the retailer page' : 'Price as listed on Amazon.ae; confirm before buying'}>
                     {l.p.check === 'page' ? 'Price checked' : 'Listing price'} {new Date(l.p.checked).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                   </span>
+                  {l.p.stock === 'out' && <span className="badge out">Out of stock online</span>}
                   {l.p.note && <small>{l.p.note}</small>}
                 </td>
                 <td className="num">{l.qty} ×<br />{aed(l.p.price)}</td>

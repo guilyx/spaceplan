@@ -9,6 +9,8 @@ import type { Item, Opening, RoomDoc, ViewMode } from '../model/types';
 import { Viewport } from '../three/Viewport';
 import { ShopPanel } from './ShopPanel';
 import { I } from './icons';
+import { SwapStrip } from './SwapStrip';
+import { putBlob } from '../model/blobs';
 
 let vp: Viewport | null = null;
 
@@ -26,6 +28,7 @@ function View() {
       <div ref={el} style={{ position: 'absolute', inset: 0 }} />
       {view === 'photo' && <div className="hud">Photo-real · {samples} samples · hold still to sharpen</div>}
       {view === 'plan' && <div className="hud">Floor plan · drag an item to move it</div>}
+      {view !== 'plan' && <SwapStrip />}
       <div className="vbar">
         {view !== 'plan' && <>
           <button className="ib" onClick={() => vp?.preset('overview')} title="Overview">{I.cube}<span className="hide-m">Overview</span></button>
@@ -214,6 +217,25 @@ function PropsEditor({ it }: { it: Item }) {
   );
 }
 
+function ModelField({ it }: { it: Item }) {
+  const src: string = it.props?.model || '';
+  const [url, setUrl] = useState(src.startsWith('idb:') ? '' : src);
+  const setModel = (model?: string) => store.updateItem(it.id, { props: { ...(it.props || {}), model } });
+  return (
+    <div style={{ marginBottom: 8 }}>
+      <p className="sub" style={{ margin: '0 0 6px' }}>Exact 3D model (optional): a .glb/.gltf of the real product, e.g. from the retailer's 3D view or the maker. It's scaled into this item's size.</p>
+      <div className="row" style={{ flexWrap: 'nowrap' }}>
+        <input className="txt" placeholder="https://…/model.glb" value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => url !== src && !src.startsWith('idb:') && setModel(url || undefined)} />
+        <label className="ib" title="Upload a .glb from this device">{I.upload}<input type="file" accept=".glb,.gltf,model/gltf-binary" hidden onChange={async (e) => {
+          const f = e.target.files?.[0]; if (!f) return; const key = `${it.id}-${Date.now()}`; await putBlob(key, await f.arrayBuffer()); setUrl(''); setModel(`idb:${key}`);
+        }} /></label>
+        {src && <button className="ib" onClick={() => { setUrl(''); setModel(undefined); }}>Clear</button>}
+      </div>
+      {src.startsWith('idb:') && <p className="sub" style={{ margin: '6px 0 0' }}>Using an uploaded model (kept in this browser).</p>}
+    </div>
+  );
+}
+
 function Inspector() {
   const it = useStore((s) => s.doc.items.find((i) => i.id === s.selected));
   const items = useStore((s) => s.doc.items);
@@ -250,6 +272,10 @@ function Inspector() {
         <label><input type="checkbox" checked={!!it.locked} onChange={(e) => up({ locked: e.target.checked })} />Locked</label>
       </div>
       <PropsEditor it={it} />
+      <div className="sep" />
+      <h3>Look</h3>
+      <SwapStrip compact />
+      <ModelField it={it} />
       <div className="sep" />
       <h3>Buy</h3>
       {(it.products || []).map((p, idx) => {

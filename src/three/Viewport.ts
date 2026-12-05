@@ -6,6 +6,8 @@ import { doorGeometry, itemZones, rotV, worldPose, wallFrame } from '../model/ge
 import { store, type State } from '../model/store';
 import type { Item, RoomDoc, WallId } from '../model/types';
 import { buildItem, std } from './builders';
+import { productById } from '../model/products';
+import { loadModel } from './models';
 import { PhotoReal } from './photoreal';
 import { ScanLayer } from './scan';
 
@@ -271,7 +273,10 @@ export class Viewport {
     const ordered = [...doc.items].sort((a, b) => (a.parent ? 1 : 0) - (b.parent ? 1 : 0));
     for (const it of ordered) {
       if (it.hidden) continue;
-      const g = buildItem(it, ctx);
+      const g = new THREE.Group(), body = buildItem(it, ctx);
+      body.userData.body = true; g.add(body); g.userData.leaves = body.userData.leaves;
+      const src = it.props?.model || (it.products || []).map((p) => productById(p.id)?.model).find(Boolean);
+      if (src) this.attachModel(it, body, src);
       g.position.set(it.x, it.y, it.z); g.rotation.y = THREE.MathUtils.degToRad(it.rot);
       g.userData.itemId = it.id; g.name = it.name;
       const parent = it.parent ? this.groups.get(it.parent) : undefined;
@@ -306,6 +311,20 @@ export class Viewport {
     this.room.traverse((o) => { if (o.userData.rgb) o.visible = s.night; });
     this.applyView(s);
     this.photo.sceneChanged();
+  }
+
+  /** Swap an item's drawn body for a real 3D model (GLB/glTF), scaled into the item's box. */
+  private attachModel(it: Item, body: THREE.Group, src: string) {
+    loadModel(src).then((proto) => {
+      if (!body.parent) return; // rebuilt meanwhile
+      const m = proto.clone(true);
+      const bb = new THREE.Box3().setFromObject(m), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+      const k = Math.min(it.w / (size.x || 1), it.h / (size.y || 1), it.d / (size.z || 1));
+      m.position.set(-c.x * k, -bb.min.y * k, -c.z * k); m.scale.setScalar(k);
+      m.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = o.receiveShadow = true; } });
+      body.clear(); body.add(m);
+      this.sel?.update(); this.photo.sceneChanged();
+    }).catch((e) => console.warn('model failed', src, e));
   }
 
   private label(text: string, cls: string) {

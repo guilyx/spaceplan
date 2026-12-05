@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { productById } from '../model/products';
 import type { Item } from '../model/types';
 
 // Each builder draws one item in its own frame: centred on x and z, base at y = 0,
@@ -126,31 +127,85 @@ const B: Record<string, Builder> = {
   },
 
   chair(it, g) {
-    const up = std(it.color || '#1e2024', { rough: 0.8 }), acc = std(it.props?.accent || '#c8553d', { rough: 0.7 });
-    for (let i = 0; i < 5; i++) { const a = box(g, 0.3, 0.03, 0.04, 0, 0.06, 0, M.metal()); a.geometry.translate(0.15, 0, 0); a.rotation.y = (i * Math.PI * 2) / 5; }
+    // style from the linked product: basic (mid back), high (tall back + headrest), racing (bucket seat, wings)
+    const look = it.props?.look || {}, style: string = look.style || 'high';
+    const up = std(look.color || it.color || '#1e2024', { rough: 0.85 }), acc = std(look.accent || it.props?.accent || '#c8553d', { rough: 0.7 });
+    const sx = it.w / 0.62, tall = it.h / 1.3;
+    for (let i = 0; i < 5; i++) { const a = box(g, 0.3 * sx, 0.03, 0.04, 0, 0.06, 0, M.metal()); a.geometry.translate(0.15 * sx, 0, 0); a.rotation.y = (i * Math.PI * 2) / 5; }
+    for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5; cyl(g, 0.025, 0.025, 0.03, Math.cos(a) * 0.29 * sx, 0.02, -Math.sin(a) * 0.29 * sx, M.black()); }
     cyl(g, 0.03, 0.03, 0.38, 0, 0.26, 0, M.metal());
-    rbox(g, 0.52, 0.1, 0.52, 0, 0.5, 0, up, 0.04);
-    const back = rbox(g, 0.5, 0.85, 0.09, 0, 0.98, -0.28, up, 0.04); back.rotation.x = -0.14;
-    const st = box(g, 0.12, 0.6, 0.095, 0, 0.98, -0.276, acc); st.rotation.x = -0.14;
-    const hr = rbox(g, 0.46, 0.18, 0.2, 0, 1.42, -0.33, up, 0.05); hr.rotation.x = -0.14;
-    for (const s of [-1, 1]) { box(g, 0.07, 0.03, 0.3, s * 0.28, 0.73, 0.02, up); box(g, 0.04, 0.2, 0.04, s * 0.28, 0.63, 0.02, M.metal()); }
+    const seatW = 0.52 * sx, backH = style === 'basic' ? 0.62 : 0.85 * tall, lean = -0.14;
+    rbox(g, seatW, 0.1, 0.52, 0, 0.5, 0, up, 0.045);
+    const bk = rbox(g, seatW - 0.02, backH, 0.09, 0, 0.55 + backH / 2, -0.28, up, 0.045); bk.rotation.x = lean;
+    if (style === 'racing') {
+      for (const s2 of [-1, 1]) {
+        const w1 = rbox(g, 0.07, backH * 0.75, 0.13, s2 * (seatW / 2 - 0.01), 0.55 + backH * 0.42, -0.25, up, 0.03); w1.rotation.set(lean, -s2 * 0.25, 0);
+        rbox(g, 0.07, 0.09, 0.5, s2 * (seatW / 2 - 0.01), 0.56, 0, up, 0.03);
+        const st = box(g, 0.035, backH * 0.8, 0.095, s2 * 0.12, 0.55 + backH / 2, -0.275, acc); st.rotation.x = lean;
+      }
+      const hole = box(g, 0.12, 0.06, 0.1, 0, 0.55 + backH - 0.14, -0.29, M.black()); hole.rotation.x = lean;
+    } else if (style === 'high') {
+      const st = box(g, 0.12, backH * 0.7, 0.095, 0, 0.55 + backH / 2, -0.276, acc); st.rotation.x = lean;
+      const hr = rbox(g, seatW - 0.08, 0.18, 0.2, 0, 0.55 + backH + 0.03, -0.33, up, 0.05); hr.rotation.x = lean;
+    }
+    for (const s2 of [-1, 1]) { box(g, 0.07, 0.03, 0.3, s2 * (seatW / 2 + 0.03), 0.73, 0.02, M.black()); box(g, 0.04, 0.2, 0.04, s2 * (seatW / 2 + 0.03), 0.63, 0.02, M.metal()); }
   },
 
   lounge(it, g) {
-    const { w, d } = it, up = std(it.color || '#5a6070', { rough: 1 });
+    const { w, d } = it, look = it.props?.look || {}, up = std(look.color || it.color || '#5a6070', { rough: 1 });
+    if (look.style === 'lounge') {
+      // low reclined lounge seat with a headrest, on a rocker base
+      const base = box(g, w * 0.7, 0.05, d * 0.8, 0, 0.04, 0, M.black()); base.rotation.x = 0.05;
+      rbox(g, w, 0.22, d * 0.6, 0, 0.2, d * 0.12, up, 0.1);
+      const back = rbox(g, w, 0.75, 0.24, 0, 0.5, -d / 2 + 0.2, up, 0.1); back.rotation.x = -0.45;
+      const head = rbox(g, w * 0.6, 0.16, 0.16, 0, 0.84, -d / 2 + 0.02, up, 0.07); head.rotation.x = -0.45;
+      return;
+    }
     rbox(g, w, 0.3, d * 0.85, 0, 0.17, d * 0.05, up, 0.1);
     const b = rbox(g, w, 0.55, 0.22, 0, 0.5, -d / 2 + 0.13, up, 0.1); b.rotation.x = -0.25;
-    for (const s of [-1, 1]) rbox(g, 0.14, 0.42, d * 0.8, s * (w / 2 - 0.07), 0.3, 0, up, 0.06);
+    for (const s2 of [-1, 1]) rbox(g, 0.14, 0.42, d * 0.8, s2 * (w / 2 - 0.07), 0.3, 0, up, 0.06);
     box(g, w * 0.8, 0.06, d * 0.6, 0, 0.03, 0, M.black());
   },
 
   tvbench(it, g) {
-    const { w, d, h } = it, frame = std(it.color || '#1c1d20', { metal: 0.5, rough: 0.4 }), mesh = std('#2a2c30', { rough: 0.8 });
-    box(g, w, 0.03, d, 0, h - 0.015, 0, M.oak());
-    for (const x of [-w / 2 + 0.015, w / 2 - 0.015]) for (const z of [-d / 2 + 0.015, d / 2 - 0.015]) box(g, 0.03, h - 0.03, 0.03, x, (h - 0.03) / 2, z, frame);
-    box(g, w - 0.03, 0.02, d - 0.03, 0, 0.08, 0, frame);
-    for (let i = 0; i < 3; i++) box(g, w / 3 - 0.03, h - 0.14, 0.01, -w / 3 + (i * w) / 3, 0.08 + (h - 0.14) / 2 + 0.01, d / 2 - 0.01, mesh);
-    if (it.props?.consoles !== false) { box(g, 0.26, 0.1, 0.32, -w / 2 + 0.25, h + 0.05, 0, M.white()); box(g, 0.2, 0.06, 0.17, w / 2 - 0.2, h + 0.03, 0, M.black()); }
+    const { w, d, h } = it, look = it.props?.look || {}, style: string = look.style || 'frame';
+    const body = std(look.color || it.color || '#1c1d20', { rough: 0.5 }), acc = std(look.accent || '#7a5a3e', { rough: 0.55 });
+    const consoles = () => { if (it.props?.consoles !== false) { box(g, 0.26, 0.1, 0.32, -w / 2 + 0.25, h + 0.05, 0, M.white()); box(g, 0.2, 0.06, 0.17, w / 2 - 0.2, h + 0.03, 0, M.black()); } };
+    const legs = (lh: number, inset = 0.05) => { for (const x of [-w / 2 + inset, w / 2 - inset]) for (const z of [-d / 2 + inset, d / 2 - inset]) cyl(g, 0.018, 0.014, lh, x, lh / 2, z, style === 'doors' ? acc : body, 10); };
+    if (style === 'frame') {
+      const frame = std(look.color || '#1c1d20', { metal: 0.5, rough: 0.4 }), mesh = std('#2a2c30', { rough: 0.8 });
+      box(g, w, 0.03, d, 0, h - 0.015, 0, M.oak());
+      for (const x of [-w / 2 + 0.015, w / 2 - 0.015]) for (const z of [-d / 2 + 0.015, d / 2 - 0.015]) box(g, 0.03, h - 0.03, 0.03, x, (h - 0.03) / 2, z, frame);
+      box(g, w - 0.03, 0.02, d - 0.03, 0, 0.08, 0, frame);
+      for (let i = 0; i < 3; i++) box(g, w / 3 - 0.03, h - 0.14, 0.01, -w / 3 + (i * w) / 3, 0.08 + (h - 0.14) / 2 + 0.01, d / 2 - 0.01, mesh);
+    } else if (style === 'cubes') {
+      // KALLAX-style: thick frame, open cubes
+      const t = 0.038, cols = Math.max(2, Math.round(w / 0.37)), rows = Math.max(1, Math.round(h / 0.37));
+      box(g, w, t, d, 0, h - t / 2, 0, body); box(g, w, t, d, 0, t / 2, 0, body);
+      for (let c = 0; c <= cols; c++) box(g, c === 0 || c === cols ? t : 0.016, h, d, -w / 2 + (c * w) / cols + (c === 0 ? t / 2 : c === cols ? -t / 2 : 0), h / 2, 0, body);
+      for (let r = 1; r < rows; r++) box(g, w, 0.016, d, 0, (r * h) / rows, 0, body);
+      box(g, w, h, 0.005, 0, h / 2, -d / 2 + 0.003, body);
+    } else if (style === 'open') {
+      // VIHALS-style: top, open shelf, low legs
+      const lh = 0.12; legs(lh, 0.06);
+      box(g, w, 0.025, d, 0, h - 0.0125, 0, body); box(g, w, 0.025, d, 0, lh + 0.0125, 0, body);
+      for (const x of [-w / 2 + 0.0125, w / 2 - 0.0125, -w / 6, w / 6]) box(g, 0.025, h - lh - 0.05, d, x, (h + lh) / 2, 0, body);
+      box(g, w, 0.02, d, 0, (h + lh) / 2, 0, body);
+    } else if (style === 'classic') {
+      // HEMNES-style: two drawers under an open shelf, solid top, plinth
+      box(g, w, 0.04, d, 0, h - 0.02, 0, body); box(g, w - 0.04, 0.08, d - 0.04, 0, 0.04, 0, body);
+      for (const x of [-w / 2 + 0.02, w / 2 - 0.02]) box(g, 0.04, h, d, x, h / 2, 0, body);
+      box(g, w - 0.08, 0.02, d - 0.04, 0, h * 0.5, 0, body);
+      for (const s2 of [-1, 1]) { box(g, w / 2 - 0.06, h * 0.36, 0.02, (s2 * w) / 4, 0.08 + h * 0.18, d / 2 - 0.01, body); cyl(g, 0.015, 0.015, 0.02, (s2 * w) / 4, 0.08 + h * 0.22, d / 2 + 0.005, M.metal(), 12).rotation.x = Math.PI / 2; }
+      box(g, w, h, 0.01, 0, h / 2, -d / 2 + 0.005, body);
+    } else {
+      // BESTÅ-style with doors: dark carcass, wood fronts, short legs
+      const lh = 0.1; legs(lh, 0.05);
+      box(g, w, h - lh, d - 0.02, 0, lh + (h - lh) / 2, -0.01, body);
+      const n = w > 1.0 ? 2 : 1;
+      for (let i = 0; i < n; i++) { const fw = w / n - 0.006; box(g, fw, h - lh - 0.006, 0.02, -w / 2 + (i + 0.5) * (w / n), lh + (h - lh) / 2, d / 2 - 0.01, acc); }
+    }
+    consoles();
   },
 
   tv(it, g) {
@@ -312,6 +367,11 @@ const B: Record<string, Builder> = {
 
 export function buildItem(it: Item, ctx: BuildCtx): THREE.Group {
   const g = new THREE.Group();
+  // the linked product decides the look (style, colours) unless the item sets its own
+  if (!it.props?.look) {
+    const p = (it.products || []).map((ip) => productById(ip.id)).find((x) => x?.look);
+    if (p) it = { ...it, color: it.color || p.look!.color, props: { ...(it.props || {}), look: p.look } };
+  }
   (B[it.kind] || B.box)(it, g, ctx);
   return g;
 }
